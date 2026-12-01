@@ -51,29 +51,91 @@ header p {
 	margin: 0;
 }
 
-.config-block {
-	margin-top: 16px;
+.config-row {
+	position: relative;
+	margin-top: 14px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: white;
 }
 
-.config-block + .config-block {
+.config-row + .config-row {
 	margin-top: 8px;
 }
 
 .config-block summary {
-	width: fit-content;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+	padding: 6px 88px 6px 14px;
 	cursor: pointer;
 	color: var(--accent);
 	font: 600 13px/1.4 ui-sans-serif, system-ui, sans-serif;
+	list-style: none;
+	user-select: none;
+}
+
+.config-block summary::-webkit-details-marker {
+	display: none;
+}
+
+.config-block summary::before {
+	content: "";
+	display: inline-block;
+	width: 0;
+	height: 0;
+	border-left: 5px solid var(--accent);
+	border-top: 4px solid transparent;
+	border-bottom: 4px solid transparent;
+	transition: transform .15s ease;
+	flex-shrink: 0;
+}
+
+.config-block[open] summary::before {
+	transform: rotate(90deg);
 }
 
 .config-block pre {
-	margin: 10px 0 0;
-	padding: 14px 16px;
+	margin: 0;
+	padding: 12px 16px;
 	overflow-x: auto;
-	border: 1px solid var(--line);
-	border-radius: 12px;
-	background: white;
+	border-top: 1px solid var(--line);
+	border-radius: 0 0 11px 11px;
+	background: #f8faf8;
 	font: 13px/1.5 ui-monospace, monospace;
+}
+
+.config-row .copy-btn {
+	position: absolute;
+	top: 6px;
+	right: 10px;
+}
+
+.action-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: white;
+	color: var(--ink);
+	padding: 5px 11px;
+	font: 600 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+	cursor: pointer;
+	transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+
+.action-btn:hover {
+	border-color: var(--accent);
+	color: var(--accent);
+	background: #f8faf8;
+}
+
+.action-btn.is-copied {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: white;
 }
 
 .empty {
@@ -83,19 +145,77 @@ header p {
 }
 
 section {
-	margin: 36px 0;
+	margin: 32px 0;
+}
+
+.report-section > summary {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: fit-content;
+	cursor: pointer;
+	list-style: none;
+	user-select: none;
+}
+
+.report-section > summary::-webkit-details-marker {
+	display: none;
+}
+
+.report-section > summary::before {
+	content: "";
+	display: inline-block;
+	width: 0;
+	height: 0;
+	border-left: 6px solid var(--accent);
+	border-top: 4.5px solid transparent;
+	border-bottom: 4.5px solid transparent;
+	transition: transform .15s ease;
+	flex-shrink: 0;
+}
+
+.report-section[open] > summary {
+	margin-bottom: 14px;
+}
+
+.report-section[open] > summary::before {
+	transform: rotate(90deg);
+}
+
+.report-section > summary:hover h2 {
+	color: var(--accent);
 }
 
 h2 {
-	margin: 0 0 14px;
+	margin: 0;
 	font-size: 20px;
 	letter-spacing: -.02em;
+	transition: color .15s ease;
 }
 
 h3 {
 	margin: 14px 0 8px;
 	color: var(--muted);
 	font: 600 12px ui-monospace, monospace;
+}
+
+.table-block + .table-block {
+	margin-top: 18px;
+}
+
+.table-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0 0 8px;
+}
+
+.table-toolbar h3 {
+	margin: 0;
+}
+
+.table-toolbar .action-btn {
+	margin-left: auto;
 }
 
 .table-scroll {
