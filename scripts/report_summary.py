@@ -40,13 +40,19 @@ def _find_sidecar(stage_dir: Path, sample: str, reference: str, suffix: str, sin
 	return next((stage_dir / name for name in names if (stage_dir / name).is_file()), None)
 
 
-def _amplicon_table(bed_path: Path, reference: str, recovery_key: str) -> dict:
+def _safe_filename_part(value: str) -> str:
+	"""Sanitize a sample or reference label for use in a download filename."""
+	return re.sub(r"[^A-Za-z0-9._-]+", "_", value).strip("._") or "table"
+
+
+def _amplicon_table(bed_path: Path, sample: str, reference: str, recovery_key: str) -> dict:
 	"""Select the reported amplicon columns from a BAMdash BED dump."""
 	headers, rows = read_tsv(bed_path)
 	selected = [col for col in ("name", "mean coverage", recovery_key) if col in headers]
 	indices = [headers.index(col) for col in selected]
 	return {
 		"reference": reference,
+		"download_name": f"{_safe_filename_part(sample)}_{_safe_filename_part(reference)}_amplicon_recovery.tsv",
 		"headers": selected,
 		"rows": [[row[i] for i in indices] for row in rows],
 	}
@@ -89,14 +95,18 @@ def render_report(
 
 			bed_path = _find_sidecar(stage, sample, reference, "_bed_data_1.tabular", single)
 			if bed_path:
-				amplicons.append(_amplicon_table(bed_path, reference, recovery_key))
+				amplicons.append(_amplicon_table(bed_path, sample, reference, recovery_key))
 
 		variant_headers, variant_rows = read_tsv(variant_paths[sample])
 		samples.append({
 			"name": sample,
 			"plots": plots,
 			"amplicons": amplicons,
-			"variants": {"headers": variant_headers, "rows": variant_rows},
+			"variants": {
+				"download_name": f"{_safe_filename_part(sample)}_called_variants.tsv",
+				"headers": variant_headers,
+				"rows": variant_rows,
+			},
 			"respro_report": (respro_reports or {}).get(sample),
 		})
 
