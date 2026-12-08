@@ -47,10 +47,17 @@ def test_report_includes_and_excludes_sections(tmp_path: Path) -> None:
 	assert "Run configuration" not in content
 	assert "Sample sheet" not in content
 	assert "Open ResPro Report" not in content
+	assert '<details class="report-section">\n      <summary><h2>Coverage summary</h2></summary>' in content
+	assert '<details class="report-section" open>\n        <summary><h2>Called variants</h2></summary>' in content
+	assert 'data-download-tsv="coverage_summary.tsv"' in content
+	assert 'data-download-tsv="sample_called_variants.tsv"' in content
+	assert 'aria-label="Copy run configuration"' not in content
+	assert 'aria-label="Copy sample sheet"' not in content
 
 	(stage / "sample_plot_ref.svg").write_text("<svg></svg>")
 	(stage / "sample_plot_ref_bed_data_1.tabular").write_text(BED)
 	stage2, variants2 = _write_sample(tmp_path, "sample_2")
+	variants2.write_text("CHROM\tPOS\n")
 	render_report(
 		{"sample": stage, "sample_2": stage2},
 		{"sample": variants, "sample_2": variants2},
@@ -67,6 +74,11 @@ def test_report_includes_and_excludes_sections(tmp_path: Path) -> None:
 	assert "data:image/svg+xml;base64," in content
 	assert "amp_1" in content
 	assert content.count("Amplicon recovery") == 1
+	assert '<details class="report-section" open>\n        <summary><h2>BAMdash coverage plots</h2></summary>' in content
+	assert '<details class="report-section" open>\n        <summary><h2>Amplicon recovery</h2></summary>' in content
+	assert 'data-download-tsv="sample_ref_amplicon_recovery.tsv"' in content
+	assert 'data-download-tsv="sample_2_called_variants.tsv"' not in content
+	assert "No variants reported for this sample." in content
 
 
 def test_cli_main_renders_report(tmp_path: Path) -> None:
@@ -102,7 +114,9 @@ def test_cli_main_renders_report(tmp_path: Path) -> None:
 	assert "data:image/svg+xml;base64," not in content
 	assert "<details class=\"config-block\">" in content
 	assert "res_dir: results\nbamdash_coverage: 10\nextra: &#39;&lt;tag&gt;&#39;" in content
+	assert 'data-copy-block aria-label="Copy run configuration"' in content
 	assert "Sample sheet" in content
 	assert "sample,reference_fasta,r1,r2\nsample,ref.fa,r1.fq,r2.fq" in content
+	assert 'data-copy-block aria-label="Copy sample sheet"' in content
 	assert 'href="sample/sample.respro.html" target="_blank" rel="noopener noreferrer">Open ResPro Report</a>' in content
 	assert "Generated at: " in content

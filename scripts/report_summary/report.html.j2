@@ -1,10 +1,19 @@
-{% macro table(headers, rows, empty_message='No entries.') -%}
+{% macro table(headers, rows, filename, empty_message='No entries.', heading=None) -%}
   {% if rows %}
-  <div class="table-scroll"><table>
-    <thead><tr>{% for header in headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
-    <tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
-  </table></div>
-  {% else %}<p class="empty">{{ empty_message }}</p>{% endif %}
+  <div class="table-block">
+    <div class="table-toolbar">
+      {% if heading %}<h3>{{ heading }}</h3>{% endif %}
+      <button type="button" class="action-btn" data-download-tsv="{{ filename }}">Download TSV</button>
+    </div>
+    <div class="table-scroll"><table>
+      <thead><tr>{% for header in headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  {% else %}
+    {% if heading %}<h3>{{ heading }}</h3>{% endif %}
+    <p class="empty">{{ empty_message }}</p>
+  {% endif %}
 {%- endmacro %}
 <!doctype html>
 <html lang="en">
@@ -20,21 +29,29 @@
     <h1>Aggregated results</h1>
     <p>Coverage metrics and sample-level reports including coverage plots, amplicon stats and variants.</p>
     {% if config_yaml %}
-    <details class="config-block">
-      <summary>Run configuration</summary>
-      <pre><code>{{ config_yaml }}</code></pre>
-    </details>
+    <div class="config-row">
+      <details class="config-block">
+        <summary>Run configuration</summary>
+        <pre><code>{{ config_yaml }}</code></pre>
+      </details>
+      <button type="button" class="action-btn copy-btn" data-copy-block aria-label="Copy run configuration">Copy</button>
+    </div>
     {% endif %}
     {% if sample_sheet %}
-    <details class="config-block">
-      <summary>Sample sheet</summary>
-      <pre><code>{{ sample_sheet }}</code></pre>
-    </details>
+    <div class="config-row">
+      <details class="config-block">
+        <summary>Sample sheet</summary>
+        <pre><code>{{ sample_sheet }}</code></pre>
+      </details>
+      <button type="button" class="action-btn copy-btn" data-copy-block aria-label="Copy sample sheet">Copy</button>
+    </div>
     {% endif %}
   </header>
   <section>
-    <h2>Coverage summary</h2>
-    {{ table(['Sample', 'Reference', 'Mapped reads', 'Mean coverage', recovery_key], summary) }}
+    <details class="report-section">
+      <summary><h2>Coverage summary</h2></summary>
+      {{ table(['Sample', 'Reference', 'Mapped reads', 'Mean coverage', recovery_key], summary, 'coverage_summary.tsv') }}
+    </details>
   </section>
   {% if samples|length > 1 or samples[0].respro_report %}
   <div class="sample-select">
@@ -53,44 +70,38 @@
   <div class="sample-panel" data-sample="{{ sample.name }}"{% if not loop.first %} hidden{% endif %}>
     {% if sample.plots %}
     <section>
-      <h2>BAMdash coverage plots</h2>
-      <div class="plot-grid">
-        {% for plot in sample.plots %}
-        <figure>
-          <figcaption>{{ plot.reference }}</figcaption>
-          <img src="data:image/svg+xml;base64,{{ plot.image }}" alt="Coverage plot for {{ plot.reference }}">
-        </figure>
-        {% endfor %}
-      </div>
+      <details class="report-section" open>
+        <summary><h2>BAMdash coverage plots</h2></summary>
+        <div class="plot-grid">
+          {% for plot in sample.plots %}
+          <figure>
+            <figcaption>{{ plot.reference }}</figcaption>
+            <img src="data:image/svg+xml;base64,{{ plot.image }}" alt="Coverage plot for {{ plot.reference }}">
+          </figure>
+          {% endfor %}
+        </div>
+      </details>
     </section>
     {% endif %}
     {% if sample.amplicons %}
     <section>
-      <h2>Amplicon recovery</h2>
-      {% for item in sample.amplicons %}
-      <h3>{{ item.reference }}</h3>
-      {{ table(item.headers, item.rows) }}
-      {% endfor %}
+      <details class="report-section" open>
+        <summary><h2>Amplicon recovery</h2></summary>
+        {% for item in sample.amplicons %}
+        {{ table(item.headers, item.rows, item.download_name, heading=item.reference) }}
+        {% endfor %}
+      </details>
     </section>
     {% endif %}
     <section>
-      <h2>Called variants</h2>
-      {{ table(sample.variants.headers, sample.variants.rows, 'No variants reported for this sample.') }}
+      <details class="report-section" open>
+        <summary><h2>Called variants</h2></summary>
+        {{ table(sample.variants.headers, sample.variants.rows, sample.variants.download_name, 'No variants reported for this sample.') }}
+      </details>
     </section>
   </div>
   {% endfor %}
 </main>
-{% if samples|length > 1 %}
-<script>
-const select = document.getElementById('select-sample');
-const sync = () => {
-  for (const el of document.querySelectorAll('[data-sample]')) {
-    el.hidden = el.dataset.sample !== select.value;
-  }
-};
-select.addEventListener('change', sync);
-sync();
-</script>
-{% endif %}
+<script>{% include 'report.js' %}</script>
 </body>
 </html>
